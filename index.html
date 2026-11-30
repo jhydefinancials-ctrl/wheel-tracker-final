@@ -1,0 +1,351 @@
+<!DOCTYPE html><html lang=en><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Wheel Tracker</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>:root{--bg:#07090d;--p:#0d1117;--p2:#121923;--b:#1f2937;--t:#d7dee9;--m:#6b7a90;--g:#22d3a0;--r:#ff5c6c;--a:#f5b84a;--c:#4aa8ff}
+*{box-sizing:border-box}html,body{height:100%;margin:0;overflow:hidden;color-scheme:dark}
+body{display:flex;flex-direction:column;background:radial-gradient(1200px 500px at 70% -10%,#0f1b2b,var(--bg));color:var(--t);font:clamp(10px,1.65vh,13px)/1.35 ui-monospace,"SF Mono",Menlo,Consolas,monospace;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+header{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:7px 14px;border-bottom:1px solid var(--b);flex:none}
+h1{font:600 1.15em system-ui,sans-serif;letter-spacing:.14em;margin:0;text-transform:uppercase;white-space:nowrap}h1 span{color:var(--g)}.sub{color:var(--m);font-size:.85em}
+.ctl{display:flex;gap:6px;align-items:center}button,label.btn,input{background:var(--p2);border:1px solid var(--b);color:var(--t);padding:3px 8px;border-radius:6px;font:inherit;cursor:pointer}button.on{border-color:var(--g);color:var(--g)}input{cursor:text;width:56px}
+#tick{overflow:hidden;white-space:nowrap;border-bottom:1px solid var(--b);background:#0a0e14;padding:4px 0;flex:none}#tick div{display:inline-block;animation:mq 60s linear infinite}#tick span{margin:0 16px}@keyframes mq{to{transform:translateX(-50%)}}
+#pb{position:fixed;left:0;top:0;height:2px;width:100%;background:var(--g);transform-origin:left;transform:scaleX(0);z-index:9}#pb.run{animation:pb 15s linear forwards}@keyframes pb{to{transform:scaleX(1)}}
+#m{flex:1;min-height:0;padding:10px 14px;overflow:hidden}.pg{height:100%;display:flex;flex-direction:column;gap:10px}.hid{display:none!important}.show{animation:pin .8s cubic-bezier(.2,.8,.2,1) both}@keyframes pin{from{opacity:0;transform:translateX(70px) scale(.96)}to{opacity:1;transform:none}}.show>*{animation:ci .75s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*110ms)}@keyframes ci{from{opacity:0;transform:translateY(26px) scale(.95)}to{opacity:1;transform:none}}.out{animation:pout .38s ease-in both}@keyframes pout{to{opacity:0;transform:translateX(-70px) scale(.96)}}
+#wipe{position:fixed;top:0;bottom:0;left:-30%;width:30%;background:linear-gradient(90deg,transparent,rgba(34,211,160,.2),transparent);z-index:8;pointer-events:none;opacity:0}#wipe.go{animation:wp .9s ease-in-out}@keyframes wp{from{left:-30%;opacity:1}to{left:100%;opacity:1}}
+#lock{position:fixed;inset:0;z-index:20;background:radial-gradient(900px 500px at 70% -10%,#0f1b2b,var(--bg));display:flex;align-items:center;justify-content:center;transition:opacity .6s,transform .6s}#lock.off{opacity:0;transform:scale(1.05);pointer-events:none}.lb{display:flex;flex-direction:column;gap:12px;align-items:center;padding:28px 36px;border:1px solid var(--b);border-radius:12px;background:var(--p)}#pw{width:210px;text-align:center;font-size:1.3em;padding:8px;letter-spacing:.3em}.shake{animation:sk .4s}@keyframes sk{25%{transform:translateX(-9px)}75%{transform:translateX(9px)}}
+.row{display:flex;gap:10px;min-height:0}.row>*{flex:1;min-width:0}.pn{background:var(--p);border:1px solid var(--b);border-radius:8px;padding:9px 11px;display:flex;flex-direction:column;min-height:0;overflow:hidden}.pn h2{margin:0 0 6px;font:600 .8em system-ui;letter-spacing:.12em;color:var(--m);text-transform:uppercase;flex:none}.cv{flex:1;min-height:0;position:relative}
+.kr{display:grid;gap:10px;grid-template-columns:repeat(6,1fr);flex:none}.kr.s4{grid-template-columns:repeat(4,1fr)}.k{background:var(--p);border:1px solid var(--b);border-radius:8px;padding:8px 10px}.k .l{color:var(--m);font-size:.75em;letter-spacing:.1em;text-transform:uppercase}.k .v{font-size:1.7em;margin-top:2px}.k .s{color:var(--m);font-size:.75em}
+.pos{color:var(--g)}.neg{color:var(--r)}.am{color:var(--a)}table{border-collapse:collapse;width:100%;white-space:nowrap}th{color:var(--m);font-weight:400;text-align:right;padding:3px 7px;border-bottom:1px solid var(--b);font-size:.78em;letter-spacing:.08em;text-transform:uppercase}td{padding:2px 7px;text-align:right;border-bottom:1px solid #151c27}th:nth-child(-n+2),td:nth-child(-n+2){text-align:left}.tag{padding:0 6px;border-radius:4px;font-size:.8em;border:1px solid var(--b)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--a);margin-right:7px;animation:pl 1.8s infinite}@keyframes pl{0%{box-shadow:0 0 0 0 rgba(245,184,74,.7)}70%,100%{box-shadow:0 0 0 9px rgba(245,184,74,0)}}
+.tag.op{border-color:var(--a);color:var(--a);animation:bk 1.8s infinite}@keyframes bk{50%{opacity:.35}}
+.gz{display:flex;align-items:center;gap:14px}.gz svg{width:86px;height:86px;flex:none}.ph{display:flex;gap:5px;margin-bottom:5px}.ph span{padding:1px 8px;border:1px solid var(--b);border-radius:20px;color:var(--m);font-size:.8em}.ph .on{border-color:var(--g);color:var(--g);box-shadow:0 0 10px rgba(34,211,160,.35)}.spin{transform-origin:40px 40px;animation:sp 40s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}.arc{transition:stroke-dashoffset 1.6s cubic-bezier(.2,.8,.2,1)}
+.rt{position:absolute;left:12px;top:2px;z-index:2;pointer-events:none}.rt b{font-size:2.4em;font-weight:500}</style></head><body>
+<i id=pb></i><i id=wipe></i><div id=lock><div class=lb><h1>Wheel<span>/</span>Tracker</h1><div class=sub>ENTER ACCESS CODE</div><input id=pw type=password autocomplete=off placeholder="•••••••"><button id=go>Unlock</button><div class=sub id=pe></div></div></div><header><div><h1>Wheel<span>/</span>Tracker <span id=sym></span></h1><div class=sub id=meta></div></div>
+<div class=ctl><span id=nav></span><span class=sub id=clk></span><button id=fs title="Fullscreen (or double-tap)">⛶</button><button id=mask class=on>Hide: ON</button></div></header>
+<div id=tick></div><main id=m></main>
+<script>
+const SEED=`"Date","Action","Symbol","Description","Quantity","Price","Fees & Comm","Amount"
+"11/24/2026","Sell to Open","SLV 12/02/2026 40.50 C","CALL ISHR SILVER TR $40.5 EXP 12/02/26","1","$0.14","$0.66","$13.34"
+"11/24/2026","Buy to Close","SLV 11/27/2026 43.50 C","CALL ISHR SILVER TR $43.5 EXP 11/27/26","1","$0.01","$0.01","-$1.01"
+"11/19/2026","Buy to Close","SLV 11/27/2026 49.00 C","CALL ISHR SILVER TR $49 EXP 11/27/26","1","$0.02","$0.01","-$2.01"
+"11/19/2026","Sell to Open","SLV 11/27/2026 43.50 C","CALL ISHR SILVER TR $43.5 EXP 11/27/26","1","$0.12","$0.66","$11.34"
+"11/09/2026","Buy to Close","SLV 11/16/2026 48.00 C","CALL ISHR SILVER TR $48 EXP 11/16/26","1","$0.84","$0.66","-$84.66"
+"11/09/2026","Sell to Open","SLV 11/27/2026 49.00 C","CALL ISHR SILVER TR $49 EXP 11/27/26","1","$1.07","$0.66","$106.34"
+"11/04/2026","Sell to Open","SLV 11/16/2026 48.00 C","CALL ISHR SILVER TR $48 EXP 11/16/26","1","$0.94","$0.66","$93.34"
+"11/04/2026","Buy to Close","SLV 11/06/2026 47.00 C","CALL ISHR SILVER TR $47 EXP 11/06/26","1","$0.71","$0.66","-$71.66"
+"11/02/2026","Buy to Close","SLV 11/04/2026 46.50 C","CALL ISHR SILVER TR $46.5 EXP 11/04/26","1","$0.35","$0.66","-$35.66"
+"11/02/2026","Sell to Open","SLV 11/06/2026 47.00 C","CALL ISHR SILVER TR $47 EXP 11/06/26","1","$0.44","$0.66","$43.34"
+"10/30/2026","Buy to Close","SLV 10/30/2026 51.50 C","CALL ISHR SILVER TR $51.5 EXP 10/30/26","1","$0.01","$0.01","-$1.01"
+"10/30/2026","Sell to Open","SLV 11/04/2026 46.50 C","CALL ISHR SILVER TR $46.5 EXP 11/04/26","1","$0.24","$0.66","$23.34"
+"10/23/2026","Sell to Open","SLV 10/30/2026 51.50 C","CALL ISHR SILVER TR $51.5 EXP 10/30/26","1","$0.21","$0.66","$20.34"
+"10/23/2026 as of 10/22/2026","Assigned","SLV 10/23/2026 56.00 P","PUT ISHR SILVER TR $56 EXP 10/23/26","1","","",""
+"10/23/2026 as of 10/22/2026","Buy","SLV","ISHARES SILVER TRUST","100","$56.00","","-$5600.00"
+"10/05/2026","Buy to Close","SLV 10/09/2026 56.50 P","PUT ISHR SILVER TR $56.5 EXP 10/09/26","1","$1.65","$0.66","-$165.66"
+"10/05/2026","Sell to Open","SLV 10/23/2026 56.00 P","PUT ISHR SILVER TR $56 EXP 10/23/26","1","$1.97","$0.66","$196.34"
+"09/28/2026","Sell to Open","SLV 10/09/2026 56.50 P","PUT ISHR SILVER TR $56.5 EXP 10/09/26","1","$2.01","$0.66","$200.34"
+"09/28/2026","Buy to Close","SLV 09/28/2026 57.00 P","PUT ISHR SILVER TR $57 EXP 09/28/26","1","$1.62","$0.66","-$162.66"
+"09/25/2026","Sell to Open","SLV 09/28/2026 57.00 P","PUT ISHR SILVER TR $57 EXP 09/28/26","1","$0.14","$0.66","$13.34"
+"09/25/2026","Buy to Close","SLV 09/25/2026 56.50 P","PUT ISHR SILVER TR $56.5 EXP 09/25/26","1","$0.01","$0.01","-$1.01"
+"09/24/2026","Sell to Open","SLV 09/25/2026 56.50 P","PUT ISHR SILVER TR $56.5 EXP 09/25/26","1","$0.10","$0.66","$9.34"
+"09/24/2026 as of 09/23/2026","Expired","SLV 09/23/2026 58.00 P","PUT ISHR SILVER TR $58 EXP 09/23/26","1","","",""
+"09/21/2026","Sell to Open","SLV 09/23/2026 58.00 P","PUT ISHR SILVER TR $58 EXP 09/23/26","1","$0.16","$0.66","$15.34"
+"09/21/2026","Buy to Close","SLV 09/21/2026 59.00 P","PUT ISHR SILVER TR $59 EXP 09/21/26","1","$0.01","$0.01","-$1.01"
+"09/18/2026","Sell to Open","SLV 09/21/2026 59.00 P","PUT ISHR SILVER TR $59 EXP 09/21/26","1","$0.15","$0.66","$14.34"
+"09/18/2026","Buy to Close","SLV 09/18/2026 57.50 P","PUT ISHR SILVER TR $57.5 EXP 09/18/26","1","$0.01","$0.01","-$1.01"
+"09/10/2026","Buy to Close","SLV 09/11/2026 58.50 P","PUT ISHR SILVER TR $58.5 EXP 09/11/26","1","$0.90","$0.66","-$90.66"
+"09/10/2026","Sell to Open","SLV 09/18/2026 57.50 P","PUT ISHR SILVER TR $57.5 EXP 09/18/26","1","$1.21","$0.66","$120.34"
+"09/09/2026","Sell to Open","SLV 09/11/2026 58.50 P","PUT ISHR SILVER TR $58.5 EXP 09/11/26","1","$0.14","$0.66","$13.34"
+"09/09/2026","Buy to Close","SLV 09/09/2026 58.00 P","PUT ISHR SILVER TR $58 EXP 09/09/26","1","$0.01","$0.01","-$1.01"
+"09/04/2026","Sell to Open","SLV 09/09/2026 58.00 P","PUT ISHR SILVER TR $58 EXP 09/09/26","1","$0.21","$0.66","$20.34"
+"09/04/2026","Buy to Close","SLV 09/04/2026 56.50 P","PUT ISHR SILVER TR $56.5 EXP 09/04/26","1","$0.01","$0.01","-$1.01"
+"09/02/2026","Sell to Open","SLV 09/04/2026 56.50 P","PUT ISHR SILVER TR $56.5 EXP 09/04/26","1","$0.13","$0.66","$12.34"
+"09/02/2026","Buy to Close","SLV 09/02/2026 58.00 P","PUT ISHR SILVER TR $58 EXP 09/02/26","1","$0.01","$0.01","-$1.01"
+"08/31/2026","Sell to Open","SLV 09/02/2026 58.00 P","PUT ISHR SILVER TR $58 EXP 09/02/26","1","$0.12","$0.66","$11.34"
+"08/28/2026","Buy to Close","SLV 08/28/2026 59.00 P","PUT ISHR SILVER TR $59 EXP 08/28/26","1","$0.01","$0.01","-$1.01"
+"08/26/2026","Sell to Open","SLV 08/28/2026 59.00 P","PUT ISHR SILVER TR $59 EXP 08/28/26","1","$0.12","$0.66","$11.34"
+"08/26/2026","Buy to Close","SLV 08/26/2026 59.50 P","PUT ISHR SILVER TR $59.5 EXP 08/26/26","1","$0.01","$0.01","-$1.01"
+"08/24/2026","Sell to Open","SLV 08/26/2026 59.50 P","PUT ISHR SILVER TR $59.5 EXP 08/26/26","1","$0.10","$0.66","$9.34"
+"08/24/2026 as of 08/21/2026","Expired","SLV 08/21/2026 57.50 P","PUT ISHR SILVER TR $57.5 EXP 08/21/26","1","","",""
+"08/19/2026","Sell to Open","SLV 08/21/2026 57.50 P","PUT ISHR SILVER TR $57.5 EXP 08/21/26","1","$0.18","$0.66","$17.34"
+"08/19/2026","Buy to Close","SLV 08/19/2026 57.50 P","PUT ISHR SILVER TR $57.5 EXP 08/19/26","1","$0.01","$0.01","-$1.01"
+"08/17/2026","Sell to Open","SLV 08/19/2026 57.50 P","PUT ISHR SILVER TR $57.5 EXP 08/19/26","1","$0.13","$0.66","$12.34"
+"08/17/2026","Buy to Close","SLV 08/17/2026 57.00 P","PUT ISHR SILVER TR $57 EXP 08/17/26","1","$0.01","$0.01","-$1.01"
+"08/14/2026","Sell to Open","SLV 08/17/2026 57.00 P","PUT ISHR SILVER TR $57 EXP 08/17/26","1","$0.10","$0.66","$9.34"
+"08/14/2026","Buy to Close","SLV 08/14/2026 56.00 P","PUT ISHR SILVER TR $56 EXP 08/14/26","1","$0.01","$0.01","-$1.01"
+"08/12/2026","Sell to Open","SLV 08/14/2026 56.00 P","PUT ISHR SILVER TR $56 EXP 08/14/26","1","$0.09","$0.66","$8.34"
+"08/12/2026","Buy to Close","SLV 08/12/2026 56.50 P","PUT ISHR SILVER TR $56.5 EXP 08/12/26","1","$0.01","$0.01","-$1.01"
+"08/10/2026","Sell to Open","SLV 08/12/2026 56.50 P","PUT ISHR SILVER TR $56.5 EXP 08/12/26","1","$0.13","$0.66","$12.34"
+"08/10/2026","Buy to Close","SLV 08/10/2026 55.50 P","PUT ISHR SILVER TR $55.5 EXP 08/10/26","1","$0.01","$0.01","-$1.01"
+"08/07/2026","Sell to Open","SLV 08/10/2026 55.50 P","PUT ISHR SILVER TR $55.5 EXP 08/10/26","1","$0.10","$0.66","$9.34"
+"08/07/2026","Buy to Close","SLV 08/07/2026 53.50 P","PUT ISHR SILVER TR $53.5 EXP 08/07/26","1","$0.01","$0.01","-$1.01"
+"08/05/2026","Sell to Open","SLV 08/07/2026 53.50 P","PUT ISHR SILVER TR $53.5 EXP 08/07/26","1","$0.12","$0.66","$11.34"
+"08/05/2026","Buy to Close","SLV 08/07/2026 51.00 P","PUT ISHR SILVER TR $51 EXP 08/07/26","1","$0.03","$0.01","-$3.01"
+"08/04/2026","Sell to Open","SLV 08/07/2026 51.00 P","PUT ISHR SILVER TR $51 EXP 08/07/26","1","$0.10","$0.66","$9.34"
+"08/04/2026","Buy to Close","SLV 08/05/2026 50.50 P","PUT ISHR SILVER TR $50.5 EXP 08/05/26","1","$0.01","$0.01","-$1.01"
+"08/03/2026","Sell to Open","SLV 08/05/2026 50.50 P","PUT ISHR SILVER TR $50.5 EXP 08/05/26","1","$0.11","$0.66","$10.34"
+"08/03/2026","Buy to Close","SLV 08/03/2026 50.50 P","PUT ISHR SILVER TR $50.5 EXP 08/03/26","1","$0.01","$0.01","-$1.01"
+"07/30/2026","Sell to Open","SLV 08/03/2026 50.50 P","PUT ISHR SILVER TR $50.5 EXP 08/03/26","1","$0.12","$0.66","$11.34"
+"07/30/2026","Buy to Close","SLV 07/31/2026 50.00 P","PUT ISHR SILVER TR $50 EXP 07/31/26","1","$0.02","$0.01","-$2.01"
+"07/29/2026","Sell to Open","SLV 07/31/2026 50.00 P","PUT ISHR SILVER TR $50 EXP 07/31/26","1","$0.15","$0.66","$14.34"
+"07/29/2026","Buy to Close","SLV 07/29/2026 50.00 P","PUT ISHR SILVER TR $50 EXP 07/29/26","1","$0.01","$0.01","-$1.01"
+"07/24/2026","Sell to Open","SLV 07/29/2026 50.00 P","PUT ISHR SILVER TR $50 EXP 07/29/26","1","$0.17","$0.66","$16.34"
+"07/24/2026","Buy to Close","SLV 07/24/2026 50.50 P","PUT ISHR SILVER TR $50.5 EXP 07/24/26","1","$0.01","$0.01","-$1.01"
+"07/21/2026","Buy to Close","SLV 07/22/2026 49.00 P","PUT ISHR SILVER TR $49 EXP 07/22/26","1","$0.01","$0.01","-$1.01"
+"07/21/2026","Sell to Open","SLV 07/24/2026 50.50 P","PUT ISHR SILVER TR $50.5 EXP 07/24/26","1","$0.16","$0.66","$15.34"
+"07/20/2026","Sell to Open","SLV 07/22/2026 49.00 P","PUT ISHR SILVER TR $49 EXP 07/22/26","1","$0.12","$0.66","$11.34"
+"07/17/2026","Buy to Close","SLV 07/17/2026 49.50 P","PUT ISHR SILVER TR $49.5 EXP 07/17/26","1","$0.01","$0.01","-$1.01"
+"07/15/2026","Sell to Open","SLV 07/17/2026 49.50 P","PUT ISHR SILVER TR $49.5 EXP 07/17/26","1","$0.12","$0.66","$11.34"
+"07/15/2026","Buy to Close","SLV 07/15/2026 51.50 P","PUT ISHR SILVER TR $51.5 EXP 07/15/26","1","$0.01","$0.01","-$1.01"
+"07/14/2026","Sell to Open","SLV 07/15/2026 51.50 P","PUT ISHR SILVER TR $51.5 EXP 07/15/26","1","$0.10","$0.66","$9.34"
+"07/13/2026 as of 07/10/2026","Expired","SLV 07/10/2026 49.50 P","PUT ISHR SILVER TR $49.5 EXP 07/10/26","1","","",""
+"07/08/2026","Sell to Open","SLV 07/10/2026 49.50 P","PUT ISHR SILVER TR $49.5 EXP 07/10/26","1","$0.12","$0.66","$11.34"
+"07/07/2026 as of 07/06/2026","Expired","SLV 07/06/2026 55.00 P","PUT ISHR SILVER TR $55 EXP 07/06/26","1","","",""
+"06/26/2026","Sell to Open","SLV 07/06/2026 55.00 P","PUT ISHR SILVER TR $55 EXP 07/06/26","1","$2.50","$0.67","$249.33"
+"06/26/2026","Buy to Close","SLV 06/26/2026 55.50 P","PUT ISHR SILVER TR $55.5 EXP 06/26/26","1","$2.30","$0.66","-$230.66"
+"06/23/2026","Buy to Close","SLV 06/24/2026 56.00 P","PUT ISHR SILVER TR $56 EXP 06/24/26","1","$0.82","$0.66","-$82.66"
+"06/23/2026","Sell to Open","SLV 06/26/2026 55.50 P","PUT ISHR SILVER TR $55.5 EXP 06/26/26","1","$1.03","$0.66","$102.34"
+"06/22/2026","Buy to Close","SLV 06/22/2026 56.50 P","PUT ISHR SILVER TR $56.5 EXP 06/22/26","1","$0.01","$0.01","-$1.01"
+"06/22/2026","Sell to Open","SLV 06/24/2026 56.00 P","PUT ISHR SILVER TR $56 EXP 06/24/26","1","$0.15","$0.66","$14.34"
+"06/18/2026","Sell to Open","SLV 06/22/2026 56.50 P","PUT ISHR SILVER TR $56.5 EXP 06/22/26","1","$0.22","$0.66","$21.34"
+"06/18/2026","Buy to Close","SLV 06/18/2026 58.50 P","PUT ISHR SILVER TR $58.5 EXP 06/18/26","1","$0.02","$0.01","-$2.01"
+"06/10/2026","Sell to Open","SLV 06/18/2026 58.50 P","PUT ISHR SILVER TR $58.5 EXP 06/18/26","1","$1.93","$0.66","$192.34"
+"06/10/2026","Buy to Close","SLV 06/12/2026 59.50 P","PUT ISHR SILVER TR $59.5 EXP 06/12/26","1","$1.78","$0.66","-$178.66"
+"06/09/2026","Sell to Open","SLV 06/12/2026 59.50 P","PUT ISHR SILVER TR $59.5 EXP 06/12/26","1","$1.71","$0.66","$170.34"
+"06/09/2026","Buy to Close","SLV 06/10/2026 60.00 P","PUT ISHR SILVER TR $60 EXP 06/10/26","1","$1.56","$0.66","-$156.66"
+"06/08/2026","Sell to Open","SLV 06/10/2026 60.00 P","PUT ISHR SILVER TR $60 EXP 06/10/26","1","$0.31","$0.66","$30.34"
+"06/08/2026","Buy to Close","SLV 06/08/2026 62.00 P","PUT ISHR SILVER TR $62 EXP 06/08/26","1","$0.13","$0.66","-$13.66"
+"06/05/2026","Sell to Open","SLV 06/08/2026 62.00 P","PUT ISHR SILVER TR $62 EXP 06/08/26","1","$0.71","$0.66","$70.34"
+"06/05/2026","Buy to Close","SLV 06/05/2026 62.50 P","PUT ISHR SILVER TR $62.5 EXP 06/05/26","1","$0.31","$0.66","-$31.66"
+"06/03/2026","Sell to Open","SLV 06/05/2026 62.50 P","PUT ISHR SILVER TR $62.5 EXP 06/05/26","1","$0.11","$0.66","$10.34"
+"06/03/2026","Buy to Close","SLV 06/03/2026 64.50 P","PUT ISHR SILVER TR $64.5 EXP 06/03/26","1","$0.01","$0.01","-$1.01"
+"06/01/2026","Buy to Close","SLV 06/01/2026 65.00 P","PUT ISHR SILVER TR $65 EXP 06/01/26","1","$0.01","$0.01","-$1.01"
+"06/01/2026","Sell to Open","SLV 06/03/2026 64.50 P","PUT ISHR SILVER TR $64.5 EXP 06/03/26","1","$0.11","$0.66","$10.34"
+"05/29/2026","Buy to Close","SLV 05/29/2026 63.50 P","PUT ISHR SILVER TR $63.5 EXP 05/29/26","1","$0.01","$0.01","-$1.01"
+"05/29/2026","Sell to Open","SLV 06/01/2026 65.00 P","PUT ISHR SILVER TR $65 EXP 06/01/26","1","$0.08","$0.66","$7.34"
+"05/27/2026","Buy to Close","SLV 05/27/2026 64.00 P","PUT ISHR SILVER TR $64 EXP 05/27/26","1","$0.01","$0.01","-$1.01"
+"05/27/2026","Sell to Open","SLV 05/29/2026 63.50 P","PUT ISHR SILVER TR $63.5 EXP 05/29/26","1","$0.11","$0.66","$10.34"
+"05/22/2026","Buy to Close","SLV 05/22/2026 64.50 P","PUT ISHR SILVER TR $64.5 EXP 05/22/26","1","$0.01","$0.01","-$1.01"
+"05/22/2026","Sell to Open","SLV 05/27/2026 64.00 P","PUT ISHR SILVER TR $64 EXP 05/27/26","1","$0.16","$0.66","$15.34"
+"05/20/2026","Buy to Close","SLV 05/20/2026 64.50 P","PUT ISHR SILVER TR $64.5 EXP 05/20/26","1","$0.01","$0.01","-$1.01"
+"05/20/2026","Sell to Open","SLV 05/22/2026 64.50 P","PUT ISHR SILVER TR $64.5 EXP 05/22/26","1","$0.12","$0.66","$11.34"
+"05/18/2026","Buy to Close","SLV 05/18/2026 65.50 P","PUT ISHR SILVER TR $65.5 EXP 05/18/26","1","$0.01","$0.01","-$1.01"
+"05/18/2026","Sell to Open","SLV 05/20/2026 64.50 P","PUT ISHR SILVER TR $64.5 EXP 05/20/26","1","$0.14","$0.66","$13.34"
+"05/15/2026","Sell to Open","SLV 05/18/2026 65.50 P","PUT ISHR SILVER TR $65.5 EXP 05/18/26","1","$0.12","$0.66","$11.34"
+"05/15/2026","Buy to Close","SLV 05/15/2026 65.50 P","PUT ISHR SILVER TR $65.5 EXP 05/15/26","1","$0.01","$0.01","-$1.01"
+"05/08/2026","Buy to Close","SLV 05/08/2026 65.50 P","PUT ISHR SILVER TR $65.5 EXP 05/08/26","1","$0.01","$0.01","-$1.01"
+"05/08/2026","Sell to Open","SLV 05/15/2026 65.50 P","PUT ISHR SILVER TR $65.5 EXP 05/15/26","1","$0.21","$0.66","$20.34"
+"05/06/2026","Buy to Close","SLV 05/06/2026 63.50 P","PUT ISHR SILVER TR $63.5 EXP 05/06/26","1","$0.01","$0.01","-$1.01"
+"05/06/2026","Sell to Open","SLV 05/08/2026 65.50 P","PUT ISHR SILVER TR $65.5 EXP 05/08/26","1","$0.14","$0.66","$13.34"
+"05/05/2026","Sell to Open","SLV 05/06/2026 63.50 P","PUT ISHR SILVER TR $63.5 EXP 05/06/26","1","$0.08","$0.66","$7.34"
+"05/05/2026 as of 05/04/2026","Expired","SLV 05/04/2026 65.50 P","PUT ISHR SILVER TR $65.5 EXP 05/04/26","1","","",""
+"05/01/2026","Sell to Open","SLV 05/04/2026 65.50 P","PUT ISHR SILVER TR $65.5 EXP 05/04/26","1","$0.10","$0.66","$9.34"
+"05/01/2026","Buy to Close","SLV 05/01/2026 64.00 P","PUT ISHR SILVER TR $64 EXP 05/01/26","1","$0.01","$0.01","-$1.01"
+"04/30/2026","Sell to Open","SLV 05/01/2026 64.00 P","PUT ISHR SILVER TR $64 EXP 05/01/26","1","$0.08","$0.66","$7.34"
+"04/30/2026 as of 04/29/2026","Expired","SLV 04/29/2026 64.00 P","PUT ISHR SILVER TR $64 EXP 04/29/26","1","","",""
+"04/27/2026","Buy to Close","SLV 04/27/2026 65.50 P","PUT ISHR SILVER TR $65.5 EXP 04/27/26","1","$0.01","$0.01","-$1.01"
+"04/27/2026","Sell to Open","SLV 04/29/2026 64.00 P","PUT ISHR SILVER TR $64 EXP 04/29/26","1","$0.13","$0.66","$12.34"
+"04/24/2026","Sell to Open","SLV 04/27/2026 65.50 P","PUT ISHR SILVER TR $65.5 EXP 04/27/26","1","$0.13","$0.66","$12.34"
+"04/24/2026","Buy to Close","SLV 04/24/2026 66.00 P","PUT ISHR SILVER TR $66 EXP 04/24/26","1","$0.01","$0.01","-$1.01"
+"04/17/2026","Sell to Open","SLV 04/24/2026 66.00 P","PUT ISHR SILVER TR $66 EXP 04/24/26","1","$0.24","$0.66","$23.34"
+"04/17/2026","Buy to Close","SLV 04/17/2026 66.00 P","PUT ISHR SILVER TR $66 EXP 04/17/26","1","$0.02","$0.01","-$2.01"
+"04/15/2026","Sell to Open","SLV 04/17/2026 66.00 P","PUT ISHR SILVER TR $66 EXP 04/17/26","1","$0.11","$0.66","$10.34"
+"04/14/2026 as of 04/13/2026","Expired","SLV 04/13/2026 65.00 P","PUT ISHR SILVER TR $65 EXP 04/13/26","1","","",""
+"04/10/2026","Sell to Open","SLV 04/13/2026 65.00 P","PUT ISHR SILVER TR $65 EXP 04/13/26","1","$0.16","$0.66","$15.34"
+"04/10/2026","Buy to Close","SLV 04/10/2026 61.50 P","PUT ISHR SILVER TR $61.5 EXP 04/10/26","1","$0.01","$0.01","-$1.01"
+"04/08/2026","Buy to Close","SLV 04/08/2026 60.50 P","PUT ISHR SILVER TR $60.5 EXP 04/08/26","1","$0.01","$0.01","-$1.01"
+"04/08/2026","Sell to Open","SLV 04/10/2026 61.50 P","PUT ISHR SILVER TR $61.5 EXP 04/10/26","1","$0.13","$0.66","$12.34"
+"04/06/2026","Buy to Close","SLV 04/06/2026 61.50 P","PUT ISHR SILVER TR $61.5 EXP 04/06/26","1","$0.01","$0.01","-$1.01"
+"04/06/2026","Sell to Open","SLV 04/08/2026 60.50 P","PUT ISHR SILVER TR $60.5 EXP 04/08/26","1","$0.15","$0.66","$14.34"
+"04/02/2026","Sell to Open","SLV 04/06/2026 61.50 P","PUT ISHR SILVER TR $61.5 EXP 04/06/26","1","$0.36","$0.66","$35.34"
+"04/02/2026","Buy to Close","SLV 04/02/2026 64.50 P","PUT ISHR SILVER TR $64.5 EXP 04/02/26","1","$0.03","$0.01","-$3.01"
+"04/01/2026","Sell to Open","SLV 04/02/2026 64.50 P","PUT ISHR SILVER TR $64.5 EXP 04/02/26","1","$0.11","$0.66","$10.34"
+"04/01/2026 as of 03/31/2026","Assigned","SLV 03/31/2026 64.50 C","CALL ISHR SILVER TR $64.5 EXP 03/31/26","1","","",""
+"04/01/2026 as of 03/31/2026","Sell","SLV","ISHARES SILVER TRUST","100","$64.50","$0.02","$6449.98"
+"03/30/2026","Buy to Close","SLV 03/30/2026 64.50 C","CALL ISHR SILVER TR $64.5 EXP 03/30/26","1","$0.03","$0.01","-$3.01"
+"03/30/2026","Sell to Open","SLV 03/31/2026 64.50 C","CALL ISHR SILVER TR $64.5 EXP 03/31/26","1","$0.69","$0.66","$68.34"
+"03/27/2026","Sell to Open","SLV 03/30/2026 64.50 C","CALL ISHR SILVER TR $64.5 EXP 03/30/26","1","$0.94","$0.66","$93.34"
+"03/27/2026","Buy to Close","SLV 03/27/2026 65.00 C","CALL ISHR SILVER TR $65 EXP 03/27/26","1","$0.03","$0.01","-$3.01"
+"03/26/2026","Sell to Open","SLV 03/27/2026 65.00 C","CALL ISHR SILVER TR $65 EXP 03/27/26","1","$0.10","$0.66","$9.34"
+"03/26/2026 as of 03/25/2026","Expired","SLV 03/25/2026 65.00 C","CALL ISHR SILVER TR $65 EXP 03/25/26","1","","",""
+"03/23/2026","Sell to Open","SLV 03/25/2026 65.00 C","CALL ISHR SILVER TR $65 EXP 03/25/26","1","$0.93","$0.66","$92.34"
+"03/23/2026 as of 03/20/2026","Assigned","SLV 03/20/2026 65.00 P","PUT ISHR SILVER TR $65 EXP 03/20/26","1","","",""
+"03/23/2026 as of 03/20/2026","Buy","SLV","ISHARES SILVER TRUST","100","$65.00","","-$6500.00"
+"03/17/2026","Buy to Close","SLV 03/18/2026 65.50 P","PUT ISHR SILVER TR $65.5 EXP 03/18/26","1","$0.05","$0.01","-$5.01"
+"03/17/2026","Sell to Open","SLV 03/20/2026 65.00 P","PUT ISHR SILVER TR $65 EXP 03/20/26","1","$0.18","$0.66","$17.34"
+"03/16/2026","Buy to Close","SLV 03/16/2026 66.00 P","PUT ISHR SILVER TR $66 EXP 03/16/26","1","$0.01","$0.01","-$1.01"
+"03/16/2026","Sell to Open","SLV 03/18/2026 65.50 P","PUT ISHR SILVER TR $65.5 EXP 03/18/26","1","$0.14","$0.66","$13.34"
+"03/13/2026","Sell to Open","SLV 03/16/2026 66.00 P","PUT ISHR SILVER TR $66 EXP 03/16/26","1","$0.11","$0.66","$10.34"
+"03/13/2026","Buy to Close","SLV 03/13/2026 68.50 P","PUT ISHR SILVER TR $68.5 EXP 03/13/26","1","$0.01","$0.01","-$1.01"
+"03/11/2026","Sell to Open","SLV 03/13/2026 68.50 P","PUT ISHR SILVER TR $68.5 EXP 03/13/26","1","$0.09","$0.66","$8.34"
+"03/11/2026","Buy to Close","SLV 03/11/2026 68.00 P","PUT ISHR SILVER TR $68 EXP 03/11/26","1","$0.01","$0.01","-$1.01"
+"03/09/2026","Sell to Open","SLV 03/11/2026 68.00 P","PUT ISHR SILVER TR $68 EXP 03/11/26","1","$0.15","$0.66","$14.34"
+"03/09/2026","Buy to Close","SLV 03/09/2026 68.00 P","PUT ISHR SILVER TR $68 EXP 03/09/26","1","$0.01","$0.01","-$1.01"
+"03/09/2026 as of 03/06/2026","Expired","SLV 03/06/2026 25.00 P","PUT ISHR SILVER TR $25 EXP 03/06/26","-1","","",""
+"03/06/2026","Sell to Open","SLV 03/09/2026 68.00 P","PUT ISHR SILVER TR $68 EXP 03/09/26","1","$0.13","$0.66","$12.34"
+"03/06/2026","Buy to Close","SLV 03/06/2026 65.00 P","PUT ISHR SILVER TR $65 EXP 03/06/26","1","$0.01","$0.01","-$1.01"
+"03/05/2026","Sell to Open","SLV 03/06/2026 65.00 P","PUT ISHR SILVER TR $65 EXP 03/06/26","1","$0.07","$0.66","$6.34"
+"03/05/2026 as of 03/04/2026","Expired","SLV 03/04/2026 64.00 P","PUT ISHR SILVER TR $64 EXP 03/04/26","1","","",""
+"03/03/2026","Sell to Open","SLV 03/04/2026 64.00 P","PUT ISHR SILVER TR $64 EXP 03/04/26","1","$0.05","$0.66","$4.34"
+"03/02/2026 as of 02/27/2026","Expired","SLV 02/27/2026 62.00 P","PUT ISHR SILVER TR $62 EXP 02/27/26","1","","",""
+"02/19/2026","Sell to Open","SLV 02/27/2026 62.00 P","PUT ISHR SILVER TR $62 EXP 02/27/26","1","$0.56","$0.66","$55.34"
+"02/17/2026 as of 02/13/2026","Expired","SLV 02/13/2026 67.00 P","PUT ISHR SILVER TR $67 EXP 02/13/26","1","","",""
+"02/11/2026","Sell to Open","SLV 02/13/2026 67.00 P","PUT ISHR SILVER TR $67 EXP 02/13/26","1","$0.17","$0.66","$16.34"
+"02/09/2026 as of 02/06/2026","Expired","SLV 02/06/2026 67.50 P","PUT ISHR SILVER TR $67.5 EXP 02/06/26","1","","",""
+"02/02/2026","Buy to Open","SLV 03/06/2026 25.00 P","PUT ISHR SILVER TR $25 EXP 03/06/26","1","$0.04","$0.66","-$4.66"
+"01/27/2026","Sell to Open","SLV 02/06/2026 67.50 P","PUT ISHR SILVER TR $67.5 EXP 02/06/26","1","$0.18","$0.66","$17.34"
+"01/26/2026","Wire Received","","WIRED FUNDS RECEIVED","","","","$679.92"
+"01/26/2026 as of 01/23/2026","Expired","SLV 01/23/2026 60.50 P","PUT ISHR SILVER TR $60.5 EXP 01/23/26","1","","",""
+"01/12/2026","Sell to Open","SLV 01/23/2026 60.50 P","PUT ISHR SILVER TR $60.5 EXP 01/23/26","1","$0.19","$0.66","$18.34"
+"01/12/2026 as of 01/09/2026","Expired","SLV 01/09/2026 60.00 P","PUT ISHR SILVER TR $60 EXP 01/09/26","1","","",""
+"01/05/2026","Sell to Open","SLV 01/09/2026 60.00 P","PUT ISHR SILVER TR $60 EXP 01/09/26","1","$0.12","$0.66","$11.34"
+"01/05/2026","Buy to Close","SLV 01/05/2026 59.50 P","PUT ISHR SILVER TR $59.5 EXP 01/05/26","1","$0.01","$0.01","-$1.01"
+"01/02/2026","Buy to Close","SLV 01/02/2026 59.50 P","PUT ISHR SILVER TR $59.5 EXP 01/02/26","1","$0.01","$0.01","-$1.01"
+"01/02/2026","Sell to Open","SLV 01/05/2026 59.50 P","PUT ISHR SILVER TR $59.5 EXP 01/05/26","1","$0.11","$0.66","$10.34"
+"12/31/2025","Sell to Open","SLV 01/02/2026 59.50 P","PUT ISHR SILVER TR $59.5 EXP 01/02/26","1","$0.10","$0.66","$9.34"
+"12/30/2025","Credit Interest","","SCHWAB1 INT 11/26-12/29","","","","$0.15"
+"12/26/2025 as of 12/24/2025","Expired","SLV 12/24/2025 58.50 P","PUT ISHR SILVER TR $58.5 EXP 12/24/25","1","","",""
+"12/22/2025","Wire Received","","WIRED FUNDS RECEIVED","","","","$148.40"
+"12/22/2025","Sell to Open","SLV 12/24/2025 58.50 P","PUT ISHR SILVER TR $58.5 EXP 12/24/25","1","$0.10","$0.66","$9.34"
+"12/22/2025 as of 12/19/2025","Expired","SLV 12/19/2025 57.50 P","PUT ISHR SILVER TR $57.5 EXP 12/19/25","1","","",""
+"12/17/2025","Buy to Close","SLV 12/17/2025 55.50 P","PUT ISHR SILVER TR $55.5 EXP 12/17/25","1","$0.01","$0.01","-$1.01"
+"12/17/2025","Sell to Open","SLV 12/19/2025 57.50 P","PUT ISHR SILVER TR $57.5 EXP 12/19/25","1","$0.22","$0.66","$21.34"
+"12/15/2025","Sell to Open","SLV 12/17/2025 55.50 P","PUT ISHR SILVER TR $55.5 EXP 12/17/25","1","$0.23","$0.66","$22.34"
+"12/15/2025","Buy to Close","SLV 12/15/2025 55.50 P","PUT ISHR SILVER TR $55.5 EXP 12/15/25","1","$0.01","$0.01","-$1.01"
+"12/11/2025","Sell to Open","SLV 12/15/2025 55.50 P","PUT ISHR SILVER TR $55.5 EXP 12/15/25","1","$0.23","$0.66","$22.34"
+"12/11/2025","Buy to Close","SLV 12/12/2025 49.00 P","PUT ISHR SILVER TR $49 EXP 12/12/25","1","$0.01","$0.01","-$1.01"
+"12/10/2025","Wire Received","","WIRED FUNDS RECEIVED","","","","$600.00"
+"12/04/2025","Buy to Close","SLV 12/05/2025 51.00 P","PUT ISHR SILVER TR $51 EXP 12/05/25","1","$0.22","$0.66","-$22.66"
+"12/04/2025","Sell to Open","SLV 12/12/2025 49.00 P","PUT ISHR SILVER TR $49 EXP 12/12/25","1","$0.34","$0.66","$33.34"
+"12/03/2025","Sell to Open","SLV 12/05/2025 51.00 P","PUT ISHR SILVER TR $51 EXP 12/05/25","1","$0.15","$0.66","$14.34"
+"12/03/2025","Buy to Close","SLV 12/03/2025 51.50 P","PUT ISHR SILVER TR $51.5 EXP 12/03/25","1","$0.01","$0.01","-$1.01"
+"12/02/2025","Sell to Open","SLV 12/03/2025 51.50 P","PUT ISHR SILVER TR $51.5 EXP 12/03/25","1","$0.13","$0.66","$12.34"
+"12/01/2025 as of 11/28/2025","Expired","SLV 11/28/2025 47.50 P","PUT ISHR SILVER TR $47.5 EXP 11/28/25","1","","",""
+"11/26/2025","Credit Interest","","SCHWAB1 INT 10/30-11/25","","","","$0.27"
+"11/26/2025","Sell to Open","SLV 11/28/2025 47.50 P","PUT ISHR SILVER TR $47.5 EXP 11/28/25","1","$0.12","$0.66","$11.34"
+"11/26/2025","Buy to Close","SLV 11/26/2025 45.50 P","PUT ISHR SILVER TR $45.5 EXP 11/26/25","1","$0.01","$0.01","-$1.01"
+"11/25/2025","Buy to Close","SLV 11/26/2025 44.50 P","PUT ISHR SILVER TR $44.5 EXP 11/26/25","1","$0.03","$0.01","-$3.01"
+"11/25/2025","Sell to Open","SLV 11/26/2025 45.50 P","PUT ISHR SILVER TR $45.5 EXP 11/26/25","1","$0.09","$0.66","$8.34"
+"11/24/2025","Buy to Close","SLV 11/24/2025 44.00 P","PUT ISHR SILVER TR $44 EXP 11/24/25","1","$0.01","$0.01","-$1.01"
+"11/24/2025","Sell to Open","SLV 11/26/2025 44.50 P","PUT ISHR SILVER TR $44.5 EXP 11/26/25","1","$0.09","$0.66","$8.34"
+"11/21/2025","Buy to Close","SLV 11/21/2025 44.50 P","PUT ISHR SILVER TR $44.5 EXP 11/21/25","1","$0.01","$0.01","-$1.01"
+"11/21/2025","Sell to Open","SLV 11/24/2025 44.00 P","PUT ISHR SILVER TR $44 EXP 11/24/25","1","$0.08","$0.66","$7.34"
+"11/20/2025","Sell to Open","SLV 11/21/2025 44.50 P","PUT ISHR SILVER TR $44.5 EXP 11/21/25","1","$0.07","$0.66","$6.34"
+"11/20/2025 as of 11/19/2025","Expired","SLV 11/19/2025 45.00 P","PUT ISHR SILVER TR $45 EXP 11/19/25","1","","",""
+"11/18/2025","Sell to Open","SLV 11/19/2025 45.00 P","PUT ISHR SILVER TR $45 EXP 11/19/25","1","$0.10","$0.66","$9.34"
+"11/17/2025","Wire Received","","WIRED FUNDS RECEIVED","","","","$1312.49"
+"11/03/2025 as of 10/31/2025","Expired","SLV 10/31/2025 37.50 P","PUT ISHR SILVER TR $37.5 EXP 10/31/25","1","","",""
+"10/30/2025","Credit Interest","","SCHWAB1 INT 09/29-10/29","","","","$0.31"
+"10/01/2025","Sell to Open","SLV 10/31/2025 37.50 P","PUT ISHR SILVER TR $37.5 EXP 10/31/25","1","$0.09","$0.66","$8.34"
+"09/29/2025","Credit Interest","","SCHWAB1 INT 08/28-09/28","","","","$0.32"
+"09/22/2025 as of 09/19/2025","Expired","SLV 09/19/2025 37.50 P","PUT ISHR SILVER TR $37.5 EXP 09/19/25","1","","",""
+"09/15/2025","Sell to Open","SLV 09/19/2025 37.50 P","PUT ISHR SILVER TR $37.5 EXP 09/19/25","1","$0.09","$0.66","$8.34"
+"09/15/2025 as of 09/12/2025","Expired","SLV 09/12/2025 36.50 P","PUT ISHR SILVER TR $36.5 EXP 09/12/25","1","","",""
+"09/08/2025","Sell to Open","SLV 09/12/2025 36.50 P","PUT ISHR SILVER TR $36.5 EXP 09/12/25","1","$0.10","$0.66","$9.34"
+"09/08/2025 as of 09/05/2025","Expired","SLV 09/05/2025 34.50 P","PUT ISHR SILVER TR $34.5 EXP 09/05/25","1","","",""
+"08/28/2025","Credit Interest","","SCHWAB1 INT 07/30-08/27","","","","$0.17"
+"08/27/2025","Sell to Open","SLV 09/05/2025 34.50 P","PUT ISHR SILVER TR $34.5 EXP 09/05/25","1","$0.21","$0.66","$20.34"
+"08/25/2025 as of 08/22/2025","Expired","SLV 08/22/2025 34.00 P","PUT ISHR SILVER TR $34 EXP 08/22/25","1","","",""
+"08/18/2025","Sell to Open","SLV 08/22/2025 34.00 P","PUT ISHR SILVER TR $34 EXP 08/22/25","1","$0.10","$0.66","$9.34"
+"08/18/2025 as of 08/15/2025","Expired","SLV 08/15/2025 33.50 P","PUT ISHR SILVER TR $33.5 EXP 08/15/25","1","","",""
+"08/11/2025","Sell to Open","SLV 08/15/2025 33.50 P","PUT ISHR SILVER TR $33.5 EXP 08/15/25","1","$0.08","$0.66","$7.34"
+"08/11/2025 as of 08/08/2025","Assigned","SLV 08/08/2025 34.50 C","CALL ISHR SILVER TR $34.5 EXP 08/08/25","1","","",""
+"08/11/2025 as of 08/08/2025","Sell","SLV","ISHARES SILVER TRUST ETF","100","$34.50","$0.02","$3449.98"
+"08/04/2025","Buy to Close","SLV 08/04/2025 34.50 C","CALL ISHR SILVER TR $34.5 EXP 08/04/25","1","$0.01","$0.01","-$1.01"
+"08/04/2025","Sell to Open","SLV 08/08/2025 34.50 C","CALL ISHR SILVER TR $34.5 EXP 08/08/25","1","$0.12","$0.66","$11.34"
+"07/30/2025","Credit Interest","","SCHWAB1 INT 06/27-07/29","","","","$0.14"
+"07/30/2025","Sell to Open","SLV 08/04/2025 34.50 C","CALL ISHR SILVER TR $34.5 EXP 08/04/25","1","$0.20","$0.66","$19.34"
+"07/30/2025","Buy to Close","SLV 07/30/2025 35.00 C","CALL ISHR SILVER TR $35 EXP 07/30/25","1","$0.01","$0.01","-$1.01"
+"07/28/2025","Sell to Open","SLV 07/30/2025 35.00 C","CALL ISHR SILVER TR $35 EXP 07/30/25","1","$0.14","$0.66","$13.34"
+"07/28/2025 as of 07/25/2025","Buy","SLV","ISHARES SILVER TRUST ETF","100","$35.00","","-$3500.00"
+"07/28/2025 as of 07/25/2025","Assigned","SLV 07/25/2025 35.00 P","PUT ISHR SILVER TR $35 EXP 07/25/25","1","","",""
+"07/21/2025","Sell to Open","SLV 07/25/2025 35.00 P","PUT ISHR SILVER TR $35 EXP 07/25/25","1","$0.20","$0.66","$19.34"
+"07/21/2025 as of 07/18/2025","Expired","SLV 07/18/2025 34.00 P","PUT ISHR SILVER TR $34 EXP 07/18/25","1","","",""
+"07/17/2025 as of 07/14/2025","Adjustment","","REFUND PUT ISHR SILVER TR","","","","$2.40"
+"07/14/2025","Sell to Open","SLV 07/18/2025 34.00 P","PUT ISHR SILVER TR $34 EXP 07/18/25","1","$0.10","$0.66","$6.94"
+"07/14/2025","Wire Received","","WIRED FUNDS RECEIVED","","","","$2401.11"
+"07/11/2025","Wire Received","","WIRED FUNDS RECEIVED","","","","$1300.00"
+"07/11/2025","Wire Received","","WIRED FUNDS RECEIVED","","","","$10.00"
+`;const W2_FROM=new Date('2026-11-30');let masked=true,D=null,charts=[],SEL=0,BASE=1,RC=null,RS=[],RS2=[],anim=0;const $=s=>document.querySelector(s);
+const num=s=>{s=(s||'').replace(/[$,]/g,'');return s?parseFloat(s):0};
+function csv(t){const R=[];let r=[],c='',q=false;for(let i=0;i<t.length;i++){const x=t[i];if(q){if(x=='"'){if(t[i+1]=='"'){c+='"';i++}else q=false}else c+=x}else if(x=='"')q=true;else if(x==','){r.push(c);c=''}else if(x=='\n'||x=='\r'){if(x=='\r'&&t[i+1]=='\n')i++;r.push(c);c='';if(r.length>1)R.push(r);r=[]}else c+=x}if(c||r.length){r.push(c);R.push(r)}const h=R.shift().map(s=>s.trim());return R.map(a=>Object.fromEntries(h.map((k,i)=>[k,a[i]])))}
+const pd=s=>{const m=(s||'').match(/(\d+)\/(\d+)\/(\d+)/);return m?new Date(Date.UTC(+m[3],+m[1]-1,+m[2])):null};
+function build(rows){
+ const tx=rows.map(r=>({d:pd(r.Date),a:(r.Action||'').trim(),s:(r.Symbol||'').trim(),q:Math.abs(num(r.Quantity)),amt:num(r.Amount)})).filter(x=>x.d).sort((a,b)=>a.d-b.d||(a.s.includes(' ')?0:1)-(b.s.includes(' ')?0:1));
+ const T={},dep=[],pe=[];let lots=[],lw=1;const cov=k=>lots.filter(l=>l.w==k).reduce((s,l)=>s+l.q,0);
+ for(const x of tx){const o=x.s.match(/^(\w+) (\d+\/\d+\/\d+) ([\d.]+) ([CP])$/);
+  if(x.a=='Wire Received'){dep.push(x);continue}if(x.a=='Credit Interest'){pe.push({d:x.d,v:x.amt,w:0,k:'i'});continue}
+  if(!o){if(x.a=='Buy')lots.push({q:x.q,c:-x.amt/x.q,w:lw,d:x.d});
+   if(x.a=='Sell'){let n=x.q,cost=0,w=lots[0]?lots[0].w:1;while(n>0&&lots.length){const l=lots[0],t=Math.min(n,l.q);cost+=t*l.c;l.q-=t;n-=t;if(!l.q)lots.shift()}pe.push({d:x.d,v:x.amt-cost,w,k:'s'})}continue}
+  let t=T[x.s];if(!t){let w=1;if(o[4]=='P')w=lots.length&&x.d>=W2_FROM?2:1;else{const op=Object.values(T).filter(z=>z.cp=='C'&&z.st=='Open');w=[1,2].find(k=>cov(k)-op.filter(z=>z.w==k).reduce((s,z)=>s+z.q,0)*100>=100)||1}
+   t=T[x.s]={sym:x.s,u:o[1],exp:pd(o[2]),k:+o[3],cp:o[4],open:null,gross:0,bb:0,net:0,q:0,st:'Open',w}}
+  t.net+=x.amt;const sto=x.a=='Sell to Open';
+  if(sto){t.open??=x.d;t.gross+=x.amt;t.q+=x.q}else if(x.a=='Buy to Close'){t.bb+=x.amt;t.st='Bought back'}else if(x.a=='Buy to Open')t.bb+=x.amt;else if(x.a=='Expired')t.st='Expired';else if(x.a=='Assigned'){t.st='Assigned';if(t.cp=='P')lw=t.w}
+  if(sto||x.a=='Buy to Close'||x.a=='Buy to Open')pe.push({d:x.d,v:x.amt,w:t.w,k:'o',g:sto?x.amt:0,b:sto?0:x.amt})}
+ const tr=Object.values(T).filter(t=>t.open).map(t=>{t.dte=Math.max(1,Math.round((t.exp-t.open)/864e5));t.yld=t.gross/(t.k*100*t.q);t.ann=t.yld*365/t.dte;if(t.st=='Open'&&t.exp<new Date())t.st='Expired';return t}).sort((a,b)=>a.open-b.open);
+ return{tx,tr,pe,dep,lots,dep_t:dep.reduce((s,x)=>s+x.amt,0),u:(tr[0]||{}).u,first:tx[0].d,last:tx.at(-1).d}}
+const N=(x,y)=>y?x/y:0,fm=(v,sg)=>{if(masked){const b=N(v,BASE)*1e4;return(sg&&b>0?'+':'')+b.toFixed(0)+' bps'}return(sg&&v>0?'+':'')+(v<0?'-':'')+'$'+Math.abs(v).toLocaleString('en',{maximumFractionDigits:2,minimumFractionDigits:Math.abs(v)<100?2:0})};
+const cl=v=>v>0?'pos':v<0?'neg':'',pc=v=>(v*100).toFixed(2)+'%',dt=d=>d?d.toISOString().slice(0,10):'–',xt={type:'linear',grid:{color:'#151c27'},ticks:{callback:v=>new Date(v).toISOString().slice(0,7),maxTicksLimit:7}},gr={grid:{color:'#151c27'},ticks:{maxTicksLimit:6}};
+function gauge(w,spot){const L=D.lots.filter(l=>l.w==w),sh=L.reduce((s,l)=>s+l.q,0),lc=sh?L.reduce((s,l)=>s+l.q*l.c,0)/sh:0,since=sh?D.pe.filter(e=>e.w==w&&e.k=='o'&&e.d>=L[0].d).reduce((s,e)=>s+e.v,0):0,red=sh?since/sh:0,gap=sh&&spot&&spot<lc?lc-spot:lc,p=sh?Math.max(0,Math.min(1,red/gap)):0,C=2*Math.PI*30,used=D.tr.some(t=>t.w==w),ac=sh?2:0;
+ return `<div class="pn gz"><svg viewBox="0 0 80 80"><g class=spin><circle cx=40 cy=40 r=38 fill=none stroke="#1f2937" stroke-dasharray="2 5"/></g><circle cx=40 cy=40 r=30 fill=none stroke="#1f2937" stroke-width=5 /><circle class=arc cx=40 cy=40 r=30 fill=none stroke="#22d3a0" stroke-width=5 stroke-linecap=round stroke-dasharray="${C}" stroke-dashoffset="${C}" transform="rotate(-90 40 40)" data-o="${C*(1-p)}"/><text x=40 y=44 text-anchor=middle fill="#d7dee9" font-size=12>${(p*100).toFixed(1)}%</text></svg><div><h2 style="margin:0 0 4px">Wheel ${w}</h2><div class=ph>${['PUTS','ASSIGNED','CALLS'].map((s,i)=>`<span class="${i==ac?'on':''}">${s}</span>`).join('')}</div><div class=sub>${sh?`${sh} sh @ ${masked?'—':'$'+lc.toFixed(2)} · since assign ${masked?(red/lc*100).toFixed(2)+'% of cost':'$'+red.toFixed(2)+'/sh'} · basis ${masked?'−'+(red/lc*100).toFixed(2)+'%':'$'+(lc-red).toFixed(2)}`:used?'Selling puts, no shares held':'Not started – first CSPs will land here'}</div></div></div>`}
+function acct(spot){const L=D.lots,sh=L.reduce((s,l)=>s+l.q,0),lc=N(L.reduce((s,l)=>s+l.q*l.c,0),sh),red=sh?N(D.pe.filter(e=>e.k=='o'&&e.d>=L[0].d).reduce((s,e)=>s+e.v,0),sh):0,gap=sh&&spot&&spot<lc?lc-spot:lc,p=sh?Math.max(0,Math.min(1,red/gap)):0,C=2*Math.PI*30,op=D.tr.filter(t=>t.st=='Open'),pu=op.filter(t=>t.cp=='P'),ca=op.filter(t=>t.cp=='C'),cash=pu.reduce((s,t)=>s+t.k*100*t.q,0),at=[pu.length>0,sh>0,ca.length>0];
+ return `<div class="pn gz"><svg viewBox="0 0 80 80"><g class=spin><circle cx=40 cy=40 r=38 fill=none stroke="#1f2937" stroke-dasharray="2 5"/></g><circle cx=40 cy=40 r=30 fill=none stroke="#1f2937" stroke-width=5 /><circle class=arc cx=40 cy=40 r=30 fill=none stroke="#22d3a0" stroke-width=5 stroke-linecap=round stroke-dasharray="${C}" stroke-dashoffset="${C}" transform="rotate(-90 40 40)" data-o="${C*(1-p)}"/><text x=40 y=44 text-anchor=middle fill="#d7dee9" font-size=12>${(p*100).toFixed(1)}%</text></svg><div><h2 style="margin:0 0 4px">Account position</h2><div class=ph>${['SHORT PUTS','SHARES HELD','SHORT CALLS'].map((s,i)=>`<span class="${at[i]?'on':''}">${s}</span>`).join('')}</div><div class=sub>${sh?`${sh} sh @ avg ${masked?'—':'$'+lc.toFixed(2)} · premium since entry ${masked?(N(red,lc)*100).toFixed(2)+'% of cost':'$'+red.toFixed(2)+'/sh'}`:'No shares held'} · open ${pu.length}P / ${ca.length}C${pu.length?' · cash secured '+fm(cash):''}</div></div></div>`}
+function render(a){charts.forEach(c=>c.destroy());charts=[];if(!D)return;
+ const sel=SEL,P=D.pe.filter(e=>!sel||e.w==sel),tr=D.tr.filter(t=>!sel||t.w==sel),sm=k=>P.filter(e=>e.k==k).reduce((s,e)=>s+e.v,0),net=sm('o'),stk=sm('s'),gross=P.reduce((s,e)=>s+(e.g||0),0);
+ const B=sel&&tr.length?Math.max(...tr.map(t=>t.k*100*t.q)):D.dep_t;BASE=B;const days=Math.max(1,(D.last-D.first)/864e5),spot=0,
+ cls=tr.filter(t=>t.st!='Open'),wins=cls.filter(t=>t.net>0).length,op=tr.filter(t=>t.st=='Open'),avgAnn=N(tr.reduce((s,t)=>s+t.ann*t.k*t.q,0),tr.reduce((s,t)=>s+t.k*t.q,0));window.EXP=op[0]?.exp;
+ $('#sym').textContent=D.u?'· '+D.u:'';$('#meta').textContent=`${D.tx.length} txns · ${dt(D.first)} → ${dt(D.last)} · ${tr.length} contracts · ${masked?'bps of '+(sel?'peak notional':'deposits'):'USD'}`;
+ const cd=d=>D.dep.filter(w=>w.d<=d).reduce((s,w)=>s+w.amt,0);let cum=0,cp=0;RS=[];RS2=[];
+ P.slice().sort((a,b)=>a.d-b.d).forEach(e=>{cum+=e.v;if(e.k=='o')cp+=e.v;const den=sel?B:cd(e.d);if(den<(sel?0:1000))return;RS.push({x:e.d.getTime(),y:cum/den*100});RS2.push({x:e.d.getTime(),y:cp/den*100})});
+ const ys=RS.map(p=>p.y).concat(RS2.map(p=>p.y)),fin=RS.length?RS.at(-1).y:0,finP=RS2.length?RS2.at(-1).y:0;
+ const S4=[['Total return',fin.toFixed(2)+'%',cl(fin),`${(fin*100).toFixed(0)} bps · ${(fin*365/days).toFixed(1)}% ann.`],['Premium only',finP.toFixed(2)+'%',cl(finP),`${(finP*100).toFixed(0)} bps`],['Net premium',fm(net),cl(net),`gross ${fm(gross)}`],['Stock realised',fm(stk,1),cl(stk),'FIFO']];
+ const K=[['Net premium',fm(net),cl(net),`gross ${fm(gross)}`],['Return on '+(sel?'peak notional':'deposits'),pc(N(net,B)),cl(net),`${(N(net,B)*1e4).toFixed(0)} bps · ${(N(net,B)*365/days*100).toFixed(1)}% ann.`],['Premium retained',pc(N(net,gross)),'am',`buybacks ${fm(gross-net)}`],['Ann. yield on strike',pc(avgAnn),'am','notional-weighted'],['Win rate',pc(N(wins,cls.length)),'',`${wins}/${cls.length} closed`],['Open short',op.length?'<span class=dot></span><span id=cd></span>':'flat','',op.map(t=>t.k+t.cp+' exp '+t.exp.toISOString().slice(5,10)).join(', ')||'none']];
+ const kh=(L,c)=>`<div class="kr ${c||''}">${L.map(k=>`<div class=k><div class=l>${k[0]}</div><div class="v ${k[2]}">${k[1]}</div><div class=s>${k[3]}</div></div>`).join('')}</div>`;
+ const mo={};P.filter(e=>e.k=='o').forEach(e=>{const k=e.d.toISOString().slice(0,7),m=mo[k]??={g:0,b:0};m.g+=e.g;m.b+=e.b});const mk=Object.keys(mo).sort(),mx=Math.max(1,...mk.map(k=>mo[k].g+mo[k].b));
+ const pn=(t,id)=>`<div class=pn><h2>${t}</h2><div class=cv><canvas id=${id}></canvas></div></div>`;
+ $('#m').innerHTML=`<section class=pg data-pg=0>${kh(S4,'s4').replace(/class=k/g,'class="k st"')}<div class=pn style="flex:1"><h2>Cumulative return through time · % of ${sel?'peak notional':'deposits'}</h2><div class=cv><div class=rt><b id=rv></b> <span class=sub id=rd></span></div><canvas id=c0></canvas></div></div></section>
+ <section class=pg data-pg=1>${kh(K)}<div class=row style="flex:none">${acct(spot)}</div><div class=row style="flex:1">${pn('Cumulative net premium '+(masked?'(bps)':''),'c1')}${pn('Monthly premium: gross vs buyback','c2')}</div></section>
+ <section class=pg data-pg=2><div class=row style="flex:1.1">${pn('Annualised yield per trade (% of strike)','c3')}${pn('Premium vs DTE (bps of strike)','c4')}</div><div class=pn style="flex:1"><h2>Monthly heatmap · newest first</h2><table><tr><th>Month<th>Gross<th>Buyback<th>Net<th>Retained<th>bps/base</tr>${mk.slice().reverse().map(k=>{const m=mo[k],n=m.g+m.b;return`<tr style="background:rgba(34,211,160,${Math.max(0,n/mx)*.22})"><td>${k}<td>${fm(m.g)}<td class=neg>${fm(m.b)}<td class="${cl(n)}">${fm(n)}<td>${m.g?pc(n/m.g):'–'}<td>${(N(n,B)*1e4).toFixed(0)}</tr>`}).join('')}</table></div></section>
+ <section class=pg data-pg=3><div class=pn style="flex:1"><h2>Contract ledger · newest first</h2><table><tr><th>Opened<th>Contract<th>Exp<th>DTE<th>Gross<th>Buyback<th>Net<th>Yield<th>Ann.<th>Status</tr>${tr.slice().reverse().map(t=>`<tr><td>${dt(t.open)}<td>${t.u} ${t.k}${t.cp}<td>${dt(t.exp)}<td>${t.dte}<td>${fm(t.gross)}<td class=neg>${t.bb?fm(t.bb):'–'}<td class="${cl(t.net)}">${fm(t.net)}<td>${pc(t.yld)}<td class=am>${pc(t.ann)}<td><span class="tag ${t.st=='Open'?'op':''}">${t.st}</span></tr>`).join('')}</table></div></section>`;
+ Chart.defaults.color='#6b7a90';Chart.defaults.font.family='ui-monospace,monospace';Chart.defaults.font.size=10;
+ const sc=masked?1e4/B:1,mk2=(id,cfg)=>{const c=new Chart($(id),{...cfg,options:{responsive:true,maintainAspectRatio:false,animation:{duration:900},plugins:{legend:{labels:{boxWidth:8}}},...cfg.options}});charts.push(c);return c};
+ let c1=0;const cpn=P.slice().sort((a,b)=>a.d-b.d).filter(e=>e.k=='o').map(e=>({x:e.d.getTime(),y:(c1+=e.v)*sc})),lo=Math.min(0,...ys),hi=Math.max(0.1,...ys)*1.1;
+ RC=mk2('#c0',{type:'line',data:{datasets:[{label:'Total return',data:[],borderColor:'#22d3a0',backgroundColor:'rgba(34,211,160,.12)',fill:true,pointRadius:0,borderWidth:2},{label:'Premium only',data:[],borderColor:'#4aa8ff',borderDash:[4,3],pointRadius:0,borderWidth:1.2}]},options:{animation:false,scales:{x:{...xt,min:RS[0]?.x,max:RS.at(-1)?.x},y:{...gr,min:lo,max:hi,ticks:{callback:v=>v.toFixed(1)+'%'}}}}});
+ mk2('#c1',{type:'line',data:{datasets:[{label:'Net premium',data:cpn,borderColor:'#22d3a0',backgroundColor:'rgba(34,211,160,.12)',fill:true,stepped:true,pointRadius:0,borderWidth:1.5}]},options:{scales:{x:xt,y:gr}}});
+ mk2('#c2',{type:'bar',data:{labels:mk,datasets:[{label:'Gross',data:mk.map(k=>mo[k].g*sc),backgroundColor:'#22d3a0'},{label:'Buyback',data:mk.map(k=>mo[k].b*sc),backgroundColor:'#ff5c6c'},{type:'line',label:'Net',data:mk.map(k=>(mo[k].g+mo[k].b)*sc),borderColor:'#f5b84a',borderWidth:1.5,pointRadius:2}]},options:{scales:{x:{stacked:true,grid:gr.grid},y:{stacked:true,grid:gr.grid}}}});
+ const ds=(f)=>['P','C'].map(s=>({label:s=='P'?'Puts':'Calls',data:tr.filter(t=>t.cp==s).map(f),backgroundColor:s=='P'?'#4aa8ff':'#f5b84a',pointRadius:3}));
+ mk2('#c3',{type:'scatter',data:{datasets:ds(t=>({x:t.open.getTime(),y:t.ann*100}))},options:{scales:{x:xt,y:gr}}});mk2('#c4',{type:'scatter',data:{datasets:ds(t=>({x:t.dte,y:t.yld*1e4}))},options:{scales:{x:{...gr,title:{display:true,text:'DTE at open'}},y:gr}}});
+ post(a)}
+let cur=0,since=Date.now(),last=Date.now()-6e4;const PG=['Returns','Overview','Yield & months','Ledger'],DW=[14,15,15,15];
+function playRet(){cancelAnimationFrame(anim);const c=RC;if(!c||!RS.length)return;const t0=performance.now(),a=RS[0].x,b=RS.at(-1).x,cut=(S,X)=>{const f=S.filter(q=>q.x<=X),l=f.at(-1)||S[0];return f.concat([{x:X,y:l.y}])};
+ const st=n=>{const p=Math.min(1,(n-t0)/1e4),X=a+p*(b-a),f=cut(RS,X);c.data.datasets[0].data=f;c.data.datasets[1].data=cut(RS2,X);c.update('none');const v=f.at(-1).y;$('#rv').textContent=(v>=0?'+':'')+v.toFixed(2)+'%';$('#rv').className=cl(v);$('#rd').textContent=new Date(X).toISOString().slice(0,10);if(p<1)anim=requestAnimationFrame(st)};anim=requestAnimationFrame(st)}
+function post(a){const ab={'Sell to Open':'STO','Buy to Close':'BTC','Buy to Open':'BTO',Expired:'EXP',Assigned:'ASG'},it=D.tx.filter(x=>ab[x.a]&&/ [CP]$/.test(x.s)).slice(-16).reverse(),
+ s=it.map(x=>{const o=x.s.match(/(\d+\/\d+)\/\d+ ([\d.]+) ([CP])/);return`<span class="${x.amt>0?'pos':x.amt<0?'neg':'am'}">${ab[x.a]} ${o[2]}${o[3]} ${o[1]} ${x.amt?fm(x.amt,1):'—'}</span>`}).join('');
+ $('#tick').innerHTML='<div style="animation-duration:'+Math.max(30,it.length*3)+'s">'+s+s+'</div>';
+ 
+ requestAnimationFrame(()=>document.querySelectorAll('.arc').forEach(r=>r.style.strokeDashoffset=r.dataset.o));
+ if(a)document.querySelectorAll('.k .v').forEach(countUp);setPage(cur,1);tick()}
+function setPage(p,k){const old=document.querySelector('#m>.pg:not(.hid)');if(old&&!k&&old.dataset.pg!=p){old.classList.add('out');const w=$('#wipe');w.classList.remove('go');void w.offsetWidth;w.classList.add('go');setTimeout(()=>{old.classList.remove('out');goPage(p)},380)}else goPage(p,k)}
+function goPage(p,k){cur=p;since=Date.now();cancelAnimationFrame(anim);document.querySelectorAll('#m>[data-pg]').forEach(e=>{const on=e.dataset.pg==p;e.classList.toggle('hid',!on);if(on&&!k){e.classList.remove('show');[...e.children].forEach((c,i)=>c.style.setProperty('--i',i));void e.offsetWidth;e.classList.add('show')}});
+ $('#nav').innerHTML=PG.map((n,i)=>`<button class="${i==p?'on':''}" data-p=${i}>${n}</button>`).join('');
+ if(p==0)playRet();else charts.slice(1).forEach(c=>{c.resize();c.reset();c.update()});if(p==0)charts[0]?.resize();
+ const b=$('#pb');b.classList.remove('run');void b.offsetWidth;b.style.animationDuration=DW[p]+'s';if(Date.now()-last>45e3)b.classList.add('run')}
+function countUp(el){if(el.querySelector('.dot'))return;const m=el.textContent.match(/^(\D*?)(-?[\d,]*\.?\d+)(.*)$/);if(!m)return;const t=parseFloat(m[2].replace(/,/g,'')),dc=(m[2].split('.')[1]||'').length,cm=m[2].includes(','),t0=performance.now(),f=v=>cm?v.toLocaleString('en',{minimumFractionDigits:dc,maximumFractionDigits:dc}):v.toFixed(dc);
+ (function s(n){const k=Math.min(1,(n-t0)/1100);el.textContent=m[1]+f(t*(1-Math.pow(1-k,3)))+m[3];if(k<1)requestAnimationFrame(s)})(t0)}
+function tick(){$('#clk').textContent=new Date().toLocaleTimeString('en-GB');const c=$('#cd');
+ if(c&&window.EXP){const s=Math.max(0,(EXP.getTime()+21*36e5-Date.now())/1e3),z=n=>String(n).padStart(2,'0');c.textContent=s<=0?'EXPIRED':`T-${Math.floor(s/86400)}d ${z(Math.floor(s%86400/3600))}h ${z(Math.floor(s%3600/60))}m ${z(Math.floor(s%60))}s`}
+ if(D&&Date.now()-last>45e3&&Date.now()-since>DW[cur]*1e3)setPage((cur+1)%PG.length)}
+setInterval(tick,1000);$('#nav').onclick=e=>{const p=e.target.dataset.p;if(p!=null)setPage(+p)};
+['pointerdown','keydown','wheel','touchstart'].forEach(ev=>addEventListener(ev,()=>{last=Date.now();$('#pb').classList.remove('run')},{passive:true}));
+function load(t,save){try{D=build(csv(t));render(1);if(save)try{localStorage.setItem('wheel_csv',t)}catch(e){}}catch(e){alert('Could not parse file: '+e.message)}}
+$('#mask').onclick=()=>{masked=!masked;$('#mask').textContent='Hide: '+(masked?'ON':'OFF');$('#mask').classList.toggle('on',masked);render(1)};
+
+const rd=f=>f.text().then(t=>load(t,true));
+addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>{e.preventDefault();e.dataTransfer.files[0]&&rd(e.dataTransfer.files[0])});
+let saved=null;try{saved=localStorage.getItem('wheel_csv');}catch(e){}
+const HASH='198423cb83afc9c195a1824bf824ed525ea329ece941380855d91def80a6b6c4';
+const fsT=()=>{const d=document,e=d.documentElement;if(d.fullscreenElement||d.webkitFullscreenElement)(d.exitFullscreen||d.webkitExitFullscreen).call(d);else{const r=(e.requestFullscreen||e.webkitRequestFullscreen).call(e);if(r&&r.catch)r.catch(()=>{})}};$('#fs').onclick=fsT;addEventListener('dblclick',fsT);
+async function sha(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+let started=false;function start(){if(started)return;started=true;$('#lock').classList.add('off');setTimeout(()=>$('#lock').remove(),700);load(saved||SEED,false)}
+async function tryPw(){let ok=false;try{ok=(await sha($('#pw').value.trim().toLowerCase()))==HASH}catch(e){$('#pe').textContent='Needs https to check the code';return}
+ if(ok){try{sessionStorage.setItem('wheel_ok','1')}catch(e){}try{fsT()}catch(e){}start()}else{$('#pe').textContent='Wrong code';$('#pw').value='';const b=document.querySelector('.lb');b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake')}}
+$('#go').onclick=tryPw;$('#pw').onkeydown=e=>{if(e.key=='Enter')tryPw()};
+let okS=false;try{okS=sessionStorage.getItem('wheel_ok')=='1'}catch(e){}if(okS)start();else $('#pw').focus();
+</script></body></html>
