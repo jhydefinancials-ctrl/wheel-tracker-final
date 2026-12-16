@@ -1,4 +1,5 @@
-<!DOCTYPE html><html lang=en><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Wheel Tracker</title>
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Wheel Tracker</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <style>:root{--bg:#07090d;--p:#0d1117;--p2:#121923;--b:#1f2937;--t:#d7dee9;--m:#6b7a90;--g:#22d3a0;--r:#ff5c6c;--a:#f5b84a;--c:#4aa8ff}
 *{box-sizing:border-box}html,body{height:100%;margin:0;overflow:hidden;color-scheme:dark}
@@ -36,13 +37,25 @@ body.tools{--g:#ff5c6c;--bg:#0d0709;--p:#140c0e;--p2:#1c1114;--b:#2e1a1d;--t:#e9
 #toast{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);background:var(--p2);border:1px solid var(--g);color:var(--g);padding:6px 14px;border-radius:8px;z-index:30;opacity:0;transition:opacity .4s;pointer-events:none}#toast.on{opacity:1}
 .sc tr td{transition:background .3s}.sc tr.sel td{background:color-mix(in srgb,var(--g) 9%,transparent)}.sc tr.sel td:first-child{box-shadow:inset 3px 0 0 var(--g)}.dr td{border-left:3px solid color-mix(in srgb,var(--g) 50%,transparent)!important}
 </style></head><body>
-<i id=pb></i><i id=wipe></i><div id=lock><div class=lb><h1>Wheel<span>/</span>Tracker</h1><div class=sub>ENTER ACCESS CODE</div><input id=pw type=password autocomplete=off placeholder="•••••••"><button id=go>Unlock</button><div class=sub id=pe></div></div></div><header><div><h1><span id=wh>Wheel</span><span>/</span><span id=tt>Tracker</span> <span id=sym></span></h1><div class=sub id=meta></div></div>
-<div class=ctl><span id=nav></span><span id=tnav class=hid></span><span class=sub id=clk></span><button id=fs title="Fullscreen (or double-tap)">⛶</button><button id=mask class=on>Hide: ON</button></div></header>
-<div id=toast></div><div id=tick></div><main id=m></main>
-<div id=tools class=hid><div id=tb class=tb></div><div id=tp></div></div>
+<i id="pb"></i><i id="wipe"></i><div id="lock"><div class="lb"><h1>Wheel<span>/</span>Tracker</h1><div class="sub">ENTER ACCESS CODE</div><input id="pw" type="password" autocomplete="off" placeholder="•••••••"><button id="go">Unlock</button><div class="sub" id="pe"></div></div></div><header><div><h1><span id="wh">Wheel</span><span>/</span><span id="tt">Tracker</span> <span id="sym"></span></h1><div class="sub" id="meta"></div></div>
+<div class="ctl"><span id="nav"></span><span id="tnav" class="hid"></span><span class="sub" id="clk"></span><button id="fs" title="Fullscreen (or double-tap)">⛶</button><button id="mask" class="on">Hide: ON</button></div></header>
+<div id="toast"></div><div id="tick"></div><main id="m"></main>
+<div id="tools" class="hid"><div id="tb" class="tb"></div><div id="tp"></div></div>
 <script>
 const SRC='<!DOCTYPE html>\n'+document.documentElement.outerHTML;
 const SEED=`"Date","Action","Symbol","Description","Quantity","Price","Fees & Comm","Amount"
+"12/16/2026","Sell to Open","SLV 12/18/2026 40.00 C","CALL ISHR SILVER TR $40 EXP 12/18/26","1","$0.13","$0.66","$12.34"
+"12/16/2026","Buy to Close","SLV 12/16/2026 40.00 C","CALL ISHR SILVER TR $40 EXP 12/16/26","1","$0.01","$0.01","-$1.01"
+"12/16/2026","Sell to Open","SLV 12/18/2026 36.00 P","PUT ISHR SILVER TR $36 EXP 12/18/26","1","$0.12","$0.66","$11.34"
+"12/16/2026","Buy to Close","SLV 12/16/2026 35.50 P","PUT ISHR SILVER TR $35.5 EXP 12/16/26","1","$0.01","$0.01","-$1.01"
+"12/14/2026","Sell to Open","SLV 12/16/2026 40.00 C","CALL ISHR SILVER TR $40 EXP 12/16/26","1","$0.10","$0.66","$9.34"
+"12/14/2026","Sell to Open","SLV 12/16/2026 35.50 P","PUT ISHR SILVER TR $35.5 EXP 12/16/26","1","$0.11","$0.66","$10.34"
+"12/14/2026 as of 12/11/2026","Expired","SLV 12/11/2026 41.50 C","CALL ISHR SILVER TR $41.5 EXP 12/11/26","1","","",""
+"12/14/2026 as of 12/11/2026","Expired","SLV 12/11/2026 38.00 P","PUT ISHR SILVER TR $38 EXP 12/11/26","1","","",""
+"12/08/2026","Buy to Close","SLV 12/09/2026 41.00 C","CALL ISHR SILVER TR $41 EXP 12/09/26","1","$0.50","$0.66","-$50.66"
+"12/08/2026","Sell to Open","SLV 12/11/2026 41.50 C","CALL ISHR SILVER TR $41.5 EXP 12/11/26","1","$0.71","$0.66","$70.34"
+"12/04/2026","Buy to Close","SLV 12/04/2026 36.50 P","PUT ISHR SILVER TR $36.5 EXP 12/04/26","1","$0.01","$0.01","-$1.01"
+"12/04/2026","Sell to Open","SLV 12/11/2026 38.00 P","PUT ISHR SILVER TR $38 EXP 12/11/26","1","$0.20","$0.66","$19.34"
 "12/02/2026","Buy to Close","SLV 12/04/2026 40.50 C","CALL ISHR SILVER TR $40.5 EXP 12/04/26","1","$0.56","$0.66","-$56.66"
 "12/02/2026","Sell to Open","SLV 12/09/2026 41.00 C","CALL ISHR SILVER TR $41 EXP 12/09/26","1","$0.78","$0.66","$77.34"
 "12/01/2026","Buy to Close","SLV 12/02/2026 40.50 C","CALL ISHR SILVER TR $40.5 EXP 12/02/26","1","$0.07","$0.66","-$7.66"
